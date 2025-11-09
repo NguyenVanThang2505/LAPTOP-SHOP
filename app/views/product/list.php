@@ -156,7 +156,7 @@
     }
 
     .carousel-slide img {
-        height: 500px;
+        height: 390px;
         object-fit: cover;
         border-radius: 15px;
         transition: transform 0.5s ease; /* Smooth transition for zoom */

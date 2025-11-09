@@ -60,5 +60,3 @@ if (!method_exists($controller, $action)) {
 // 7. Gọi action và truyền tham số
 $params = array_slice($urlParts, 2);
 call_user_func_array([$controller, $action], $params);
-
-

@@ -174,9 +174,6 @@ class AccountController
 }
 
 
-
-
-
     // Phương thức hiển thị form đăng nhập admin
     public function loginAdmin()
     {
@@ -620,4 +617,138 @@ class AccountController
         // Ví dụ: $this->view('account/purchase_history', ['purchaseHistory' => $purchaseHistory, 'search_date' => $search_date]);
         include 'app/views/account/purchase_history.php';
     }
+
+        function sendMail($to, $subject, $body)
+    {
+        $headers = "MIME-Version: 1.0\r\n";
+        $headers .= "Content-type:text/html;charset=UTF-8\r\n";
+        $headers .= "From: no-reply@yourdomain.com\r\n";
+
+        return mail($to, $subject, $body, $headers);
+    }
+
+    public function forgotPassword() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $email = $_POST['email'];
+    
+            // Kiểm tra email có tồn tại không
+            $account = $this->accountModel->getAccountByEmail($email);
+    
+            if ($account) {
+                // Tạo token ngẫu nhiên
+                $token = bin2hex(random_bytes(32));
+    
+                // Lưu token vào DB
+                $this->accountModel->setResetToken($email, $token);
+    
+                // Tạo link reset
+                $resetLink = "http://yourdomain.com/reset-password?token=$token";
+    
+                // Gửi mail (giả sử bạn có lớp sendMail sẵn)
+                $subject = "Đặt lại mật khẩu";
+                $body = "Click vào link sau để đặt lại mật khẩu: <a href='$resetLink'>$resetLink</a>";
+    
+                $this->sendMail($email, $subject, $body); // bạn tự cấu hình sendMail nhé
+    
+                echo "Đã gửi mail đặt lại mật khẩu!";
+            } else {
+                echo "Email không tồn tại trong hệ thống.";
+            }
+        }
+    
+        // include form nhập email
+        include 'app/views/account/forgot_password.php';
+    }
+
+    public function resetPassword() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $token = $_POST['token'];
+            $newPassword = password_hash($_POST['new_password'], PASSWORD_DEFAULT);
+    
+            // Cập nhật mật khẩu
+            $updated = $this->accountModel->updatePasswordByToken($token, $newPassword);
+    
+            if ($updated) {
+                echo "Đặt lại mật khẩu thành công!";
+            } else {
+                echo "Token không hợp lệ hoặc đã hết hạn.";
+            }
+        } else {
+            // GET request: lấy token từ URL và show form
+            $token = $_GET['token'] ?? '';
+            include 'views/account/reset_password.php';
+        }
+    }
+
+    public function forgot_password()
+{
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $username = $_POST['username'] ?? '';
+        $newPassword = $_POST['new_password'] ?? '';
+
+        $model = new AccountModel((new Database())->getConnection());
+
+        if ($model->checkExistUsername($username)) {
+            $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+            $model->updatePassword($username, $hashedPassword);
+            $success = "Đổi mật khẩu thành công!";
+        } else {
+            $error = "Tài khoản không tồn tại!";
+        }
+
+        include 'app/views/account/forgot_password.php';
+    } else {
+        include 'app/views/account/forgot_password.php';
+    }
+}
+
+public function forgotPasswordWithCode()
+{
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $email = $_POST['email'];
+        $account = $this->accountModel->getAccountByEmail($email);
+
+        if ($account) {
+            // Tạo mã 6 chữ số
+            $code = rand(100000, 999999);
+            $expires = date('Y-m-d H:i:s', strtotime('+10 minutes'));
+
+            $this->accountModel->setResetCode($email, $code, $expires);
+
+            // Gửi email
+            $subject = "Mã xác minh đặt lại mật khẩu";
+            $body = "Mã xác nhận của bạn là: <strong>$code</strong>. Mã này có hiệu lực trong 10 phút.";
+            $this->sendMail($email, $subject, $body);
+
+            $_SESSION['reset_email'] = $email; // Lưu lại email để xác minh tiếp
+            header("Location: /verify-code");
+            exit;
+        } else {
+            $error = "Email không tồn tại.";
+        }
+    }
+
+    include 'app/views/account/forgot_password.php';
+}
+
+
+public function verifyCode()
+{
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $email = $_SESSION['reset_email'] ?? null;
+        $code = $_POST['reset_code'];
+
+        if ($email && $this->accountModel->verifyResetCode($email, $code)) {
+            $_SESSION['verified_email'] = $email; // Đánh dấu đã xác minh
+            header("Location: /reset-password");
+            exit;
+        } else {
+            $error = "Mã xác nhận không đúng hoặc đã hết hạn.";
+        }
+    }
+
+    include 'app/views/account/verify_code.php';
+}
+
+
 }

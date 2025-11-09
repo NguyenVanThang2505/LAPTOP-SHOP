@@ -104,6 +104,7 @@
                 <input type="password" name="password" class="form-control" placeholder="Mật khẩu" required>
             </div>
             <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+            <a href="/webbanhang/account/forgotpassword" class="back-link">Quên mật khẩu?</a>
         </form>
 
         <a href="/webbanhang/account/register" class="back-link">Chưa có tài khoản? Đăng ký</a>

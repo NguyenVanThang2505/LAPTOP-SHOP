@@ -202,4 +202,86 @@ class AccountModel
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    // Lấy account theo email
+    // Lấy tài khoản theo email
+public function getAccountByEmail($email)
+{
+    $sql = "SELECT * FROM account WHERE email = :email";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':email', $email);
+    $stmt->execute();
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Gán reset token vào DB
+public function setResetToken($email, $token)
+{
+    $sql = "UPDATE account SET reset_token = :token WHERE email = :email";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':token', $token);
+    $stmt->bindParam(':email', $email);
+    return $stmt->execute();
+}
+
+// Đổi mật khẩu bằng reset token
+public function updatePasswordByToken($token, $newPassword)
+{
+    $sql = "UPDATE account SET password = :password, reset_token = NULL WHERE reset_token = :token";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':password', $newPassword);
+    $stmt->bindParam(':token', $token);
+    return $stmt->execute();
+}
+
+// Kiểm tra username có tồn tại không
+public function checkExistUsername($username)
+{
+    $sql = "SELECT * FROM account WHERE username = ?";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->execute([$username]);
+    return $stmt->rowCount() > 0;
+}
+
+// Đổi mật khẩu bằng username (thường dùng khi đã đăng nhập)
+public function updatePassword($username, $hashedPassword)
+{
+    $sql = "UPDATE account SET password = ? WHERE username = ?";
+    $stmt = $this->conn->prepare($sql);
+    return $stmt->execute([$hashedPassword, $username]);
+}
+
+// Gán mã xác nhận và thời hạn
+public function setResetCode($email, $code, $expires)
+{
+    $sql = "UPDATE account SET reset_code = :code, reset_code_expires = :expires WHERE email = :email";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':code', $code);
+    $stmt->bindParam(':expires', $expires);
+    $stmt->bindParam(':email', $email);
+    return $stmt->execute();
+}
+
+// Kiểm tra mã xác nhận
+public function verifyResetCode($email, $code)
+{
+    $sql = "SELECT * FROM account WHERE email = :email AND reset_code = :code AND reset_code_expires > NOW()";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':email', $email);
+    $stmt->bindParam(':code', $code);
+    $stmt->execute();
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Cập nhật mật khẩu sau khi xác minh mã
+public function updatePasswordByEmail($email, $hashedPassword)
+{
+    $sql = "UPDATE account SET password = :password, reset_code = NULL, reset_code_expires = NULL WHERE email = :email";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bindParam(':password', $hashedPassword);
+    $stmt->bindParam(':email', $email);
+    return $stmt->execute();
+}
+
+
 }
